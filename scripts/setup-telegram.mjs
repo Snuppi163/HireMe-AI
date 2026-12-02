@@ -34,6 +34,7 @@ try {
     { command: 'resume', description: 'Получить резюме' },
     { command: 'ai', description: 'Задать вопрос AI-ассистенту' },
     { command: 'interview', description: 'Пригласить на собеседование' },
+    { command: 'contacts', description: 'Контакты' },
     { command: 'site', description: 'Открыть сайт' },
     { command: 'reset', description: 'Очистить диалог' },
   ] });

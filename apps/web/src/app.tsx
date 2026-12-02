@@ -1,17 +1,19 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, Bot, BriefcaseBusiness, CodeXml, Fish, Github, Layers3, MapPin, Menu, Moon, Radio, Sparkles, Sun, Wrench, X } from 'lucide-react';
-import { defaultProfile } from '@hireme/core';
-import type { Profile } from '@hireme/core';
+import { ArrowDown, ArrowDownToLine, ArrowRight, ArrowUpRight, Bot, BriefcaseBusiness, CodeXml, Fish, Github, Layers3, Link, Mail, MapPin, Menu, MessageCircle, Moon, Phone, Radio, Send, Sparkles, Sun, Wrench, X } from 'lucide-react';
+import { branding, defaultProfile, profileDetails } from '@hireme/core';
+import type { ContactLink, Profile } from '@hireme/core';
 import { api, bundledResume } from './api';
 import { Assistant } from './assistant';
 import { Demos } from './demos';
 
 const nav = [['about', 'Обо мне'], ['projects', 'Проекты'], ['demos', 'Демонстрации'], ['assistant', 'AI-ассистент'], ['contact', 'Контакты']];
+const contactIcons = { telegram: Send, phone: Phone, email: Mail, max: MessageCircle, github: Github };
+const brandAccent = branding.title.lastIndexOf(' ');
 const lake = import.meta.env.BASE_URL + 'media/alpine-lake.webp';
 
 function Brand() {
-  return <a className="brand" href="#home" aria-label="HireMe AI — главная"><img width={35} height={35} src={import.meta.env.BASE_URL + 'icon.svg'} alt="" /><span>HireMe <b>AI</b></span></a>;
+  return <a className="brand" href="#home" aria-label={branding.title + ' — главная'}><img width={35} height={35} src={import.meta.env.BASE_URL + 'icon.svg'} alt="" /><span>{branding.title}</span></a>;
 }
 
 function Header() {
@@ -56,7 +58,8 @@ function Hero({ profile }: { profile: Profile }) {
   return <section id="home" className={featured ? 'hero' : 'hero hero-single'}>
     <div className="hero-copy">
       <span className="eyebrow hero-eyebrow"><span className="status-dot" /> ПЕРСОНАЛЬНОЕ ПОРТФОЛИО</span>
-      <h1>Внедряю ИИ.<br /><em>Автоматизирую<br /> процессы.</em></h1>
+      <h1>{branding.title.slice(0, brandAccent)} <em>{branding.title.slice(brandAccent + 1)}</em></h1>
+      <p className="hero-tagline">{branding.subtitle}</p>
       {profile.name && <p className="hero-name">{profile.name}</p>}
       <p className="hero-role">{profile.headline}</p>
       <p className="hero-welcome">«{profile.welcome}»</p>
@@ -96,10 +99,20 @@ function ResumeLink() {
 
 function About({ profile }: { profile: Profile }) {
   const icons = [Sparkles, CodeXml, Wrench];
+  const details = profileDetails(profile);
   return <>
     <section id="about" className="section two-column about">
-      <div className="section-intro"><span className="eyebrow"><Radio size={15} /> ОБО МНЕ</span><h2>От идеи к<br /> рабочему решению</h2></div>
-      <div><p className="about-lead">{profile.about}</p>{profile.experience.length > 0 && <div className="experience">
+      <div className="section-intro">
+        <span className="eyebrow"><Radio size={15} /> ОБО МНЕ</span>
+        <h2>{profile.name || 'От идеи к рабочему решению'}</h2>
+        {details && <p className="about-details">{details}</p>}
+      </div>
+      <div>
+        <div className="about-copy">
+          {profile.about.split(/\n\s*\n/).map((paragraph, index) => <p className={index === 0 ? 'about-lead' : undefined} key={index}>{paragraph}</p>)}
+          {profile.workPreference && <p className="about-preference">{profile.workPreference}</p>}
+        </div>
+        {profile.experience.length > 0 && <div className="experience">
         <h3><BriefcaseBusiness size={17} /> Практический опыт</h3>
         {profile.experience.map(item => <article key={item.title}><strong>{item.title}</strong>{item.period && <small>{item.period}</small>}<p>{item.description}</p></article>)}
       </div>}</div>
@@ -129,6 +142,18 @@ function Projects({ profile }: { profile: Profile }) {
   </section>;
 }
 
+function ContactItem({ link }: { link: ContactLink }) {
+  const Icon = link.kind ? contactIcons[link.kind] : link.label === 'GitHub' ? Github : Link;
+  const external = link.kind !== 'phone' && link.kind !== 'email';
+  return <li>
+    <a className="contact-link" href={link.url} target={external ? '_blank' : undefined} rel={external ? 'noreferrer' : undefined}>
+      <span className="feature-icon" aria-hidden="true"><Icon size={17} /></span>
+      <span><strong>{link.label}</strong>{link.text && <small>{link.text}</small>}</span>
+      {external && <ArrowUpRight size={15} aria-hidden="true" />}
+    </a>
+  </li>;
+}
+
 function Contact({ profile }: { profile: Profile }) {
   const [status, setStatus] = useState<'idle' | 'pending' | 'sent' | 'error'>('idle');
   const [message, setMessage] = useState('');
@@ -156,7 +181,8 @@ function Contact({ profile }: { profile: Profile }) {
   return <section id="contact" className="section two-column contact">
     <div className="section-intro"><span className="eyebrow">КОНТАКТЫ</span><h2>Пригласите меня на собеседование</h2>
       <p>Расскажите о роли или задаче и оставьте способ связи.</p>
-      <div className="contact-links">{profile.links.map(link => <a className="button secondary" key={link.url} href={link.url} target="_blank" rel="noreferrer">{link.label === 'GitHub' && <Github size={17} />}{link.label} <ArrowUpRight size={15} /></a>)}<ResumeLink /></div>
+      {profile.links.length > 0 && <ul className="contact-links" aria-label="Способы связи">{profile.links.map((link, index) => <ContactItem key={link.url + index} link={link} />)}</ul>}
+      <ResumeLink />
     </div>
     {!api.enabled ? <div className="panel contact-state"><strong>Форма приглашения подключается отдельно</strong><p>Когда сервер будет подключён, здесь можно будет отправить приглашение.</p></div> :
       status === 'sent' ? <div className="panel contact-state" role="status"><strong>Приглашение отправлено</strong><p>Спасибо! Для ответа будет использован указанный вами контакт.</p><button type="button" className="button secondary" onClick={() => { setStatus('idle'); setRequestId(''); setAccepted(false); }}>Отправить ещё одно</button></div> :
@@ -194,6 +220,6 @@ export function App() {
       <Assistant profile={profile} />
       <Contact profile={profile} />
     </main>
-    <footer><div className="container footer-inner"><Brand /><p>Персональная платформа-портфолио</p><a href="#home">Наверх ↑</a></div></footer>
+    <footer><div className="container footer-inner"><Brand /><a href="#home">Наверх ↑</a></div></footer>
   </>;
 }

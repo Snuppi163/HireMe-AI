@@ -12,6 +12,7 @@
     "prebuild": "expo prebuild --platform android"
   },
   "dependencies": {
+    "@expo/vector-icons": "^15.1.1",
     "@hireme/core": "*",
     "expo": "~58.1.1",
     "expo-asset": "~58.0.21",

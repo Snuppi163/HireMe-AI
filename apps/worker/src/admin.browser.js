@@ -1,4 +1,4 @@
-import { createClient, profileSchema } from '@hireme/core';
+import { contactKinds, createClient, defaultProfile, profileSchema } from '@hireme/core';
 import { createResume } from './pdf';
 
 const api = createClient(location.origin);
@@ -30,24 +30,35 @@ function button(text, callback) {
 
 const title = ['title', 'Название'];
 const description = ['description', 'Описание', 'textarea'];
+const contactLabels = { telegram: 'Telegram', phone: 'Телефон', email: 'Email', max: 'MAX', github: 'GitHub' };
 const groups = [
   ['skills', 'Компетенции', [title, description, ['tags', 'Теги, по одному на строку', 'list']]],
   ['experience', 'Практический опыт', [title, description, ['period', 'Период (необязательно)', 'optional']]],
   ['projects', 'Проекты', [['id','ID (латиница, цифры и дефис)'], title, ['subtitle','Подзаголовок'], description, ['tags','Теги, по одному на строку','list'], ['features','Возможности, по одной на строку','list'], ['url','Ссылка (необязательно)','url-optional']]],
-  ['links', 'Ссылки', [['label','Подпись'], ['url','Адрес','url']]],
+  ['links', 'Контакты и ссылки', [['kind','Тип контакта','contact-kind'], ['label','Подпись'], ['text','Текст ссылки (необязательно)','optional'], ['url','Адрес','url']]],
 ];
 
 function field([key, label, kind], value, parent) {
   const wrapper = node('label', label);
-  const input = node(kind === 'text' || !kind || kind.includes('optional') || kind === 'url' ? 'input' : 'textarea');
+  const input = node(kind === 'contact-kind' ? 'select' : ['list', 'textarea', 'textarea-optional'].includes(kind) ? 'textarea' : 'input');
+  if (kind === 'contact-kind') {
+    input.append(new Option('Обычная ссылка', ''));
+    contactKinds.forEach(type => input.append(new Option(contactLabels[type], type)));
+  }
   if (kind?.startsWith('url')) input.type = 'url';
-  input.required = !kind?.includes('optional') && kind !== 'list';
-  input.value = Array.isArray(value) ? value.join('\n') : value || '';
+  if (kind === 'number-optional') {
+    input.type = 'number';
+    input.min = '0';
+    input.max = '130';
+  }
+  input.required = !kind?.includes('optional') && kind !== 'list' && kind !== 'contact-kind';
+  input.value = Array.isArray(value) ? value.join('\n') : value ?? '';
   wrapper.append(input);
   parent.append(wrapper);
   return () => {
     const text = input.value.trim();
-    const result = kind === 'list' ? text.split('\n').map(row => row.trim()).filter(Boolean) : text || undefined;
+    const result = kind === 'list' ? text.split('\n').map(row => row.trim()).filter(Boolean) :
+      kind === 'number-optional' && text ? Number(text) : text || undefined;
     return [key, result];
   };
 }
@@ -55,7 +66,12 @@ function field([key, label, kind], value, parent) {
 function renderProfile(profile) {
   const target = find('fields');
   target.replaceChildren();
-  const scalars = [['name','Имя (необязательно)','optional'],['headline','Специализация'],['welcome','Приветствие','textarea'],['about','Обо мне','textarea']]
+  const scalars = [
+    ['name','Имя (необязательно)','optional'], ['age','Возраст (необязательно)','number-optional'],
+    ['location','Регион (необязательно)','optional'], ['headline','Специализация'],
+    ['welcome','Приветствие','textarea'], ['about','Обо мне','textarea'],
+    ['workPreference','Формат работы (необязательно)','textarea-optional'],
+  ]
     .map(config => field(config, profile[config[0]], target));
   const arrays = groups.map(([key, label, fields]) => {
     const container = node('fieldset');
@@ -113,6 +129,12 @@ login.addEventListener('submit', async event => {
     submit.disabled = false;
     find('token').value = '';
   }
+});
+
+find('use-default-profile').addEventListener('click', () => {
+  const { name, age, location, about, workPreference, links } = defaultProfile;
+  readProfile = renderProfile({ ...readProfile(), name, age, location, about, workPreference, links });
+  status.textContent = 'Био и контакты подставлены. Проверьте их и сохраните профиль.';
 });
 
 form.addEventListener('submit', async event => {

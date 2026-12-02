@@ -1,5 +1,6 @@
 import { webcrypto, timingSafeEqual } from 'node:crypto';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { defaultProfile } from '@hireme/core';
 import type { Env } from '../apps/worker/src/bindings';
 import { notifyInvitation, telegramWebhook } from '../apps/worker/src/telegram';
 
@@ -70,9 +71,28 @@ it('проверяет webhook, команды, клавиатуру и деду
   await webhook(1, '/start');
   expect(sent).toHaveLength(8);
   expect(sent[0].reply_markup).toMatchObject({ resize_keyboard: true });
+  expect(sent[0].text).toContain('Навыки, которые можно проверить');
+  expect(sent[1].text).toContain(defaultProfile.name);
+  expect(sent[1].text).toContain('25 лет · Самарская область');
+  expect(sent[1].text).toContain(defaultProfile.workPreference);
   expect(sent[2].text).toContain('FishAI');
   expect(sent[4].text).toContain('https://worker.example.com/api/resume.pdf');
   expect(sent[6].text).toContain('https://example.com/HireMe-AI/#contact');
+});
+
+it('выводит контакты с кликабельными полями Telegram', async () => {
+  await webhook(1, '/contacts');
+  const { text, entities } = sent[0] as { text: string; entities: { type: string; offset: number; length: number; url?: string }[] };
+  expect(entities).toHaveLength(defaultProfile.links.length);
+  for (const [index, link] of defaultProfile.links.entries()) {
+    const entity = entities[index];
+    if (link.kind === 'phone' || link.kind === 'email') {
+      expect(entity.type).toBe(link.kind === 'phone' ? 'phone_number' : 'email');
+      expect(text.slice(entity.offset, entity.offset + entity.length)).toBe(link.url.split(':')[1]);
+    } else {
+      expect(entity).toMatchObject({ type: 'text_link', url: link.url });
+    }
+  }
 });
 
 it('запоминает вопросы в диалоге и очищает их по команде', async () => {

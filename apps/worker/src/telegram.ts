@@ -1,4 +1,4 @@
-import { chatSchema } from '@hireme/core';
+import { branding, chatSchema, profileDetails } from '@hireme/core';
 import type { Profile } from '@hireme/core';
 import type { Env } from './bindings';
 import { answerQuestion } from './assistant';
@@ -8,11 +8,11 @@ import { equalSecret, HttpError, jsonBody } from './http';
 const commands = {
   start: 'Главное меню', about: 'Обо мне', projects: 'Мои проекты', skills: 'Мои навыки',
   resume: 'Получить резюме', ai: 'Задать вопрос AI-ассистенту', interview: 'Пригласить на собеседование',
-  site: 'Открыть сайт', reset: 'Очистить диалог',
+  contacts: 'Контакты', site: 'Открыть сайт', reset: 'Очистить диалог',
 } as const;
 type Command = keyof typeof commands;
 const keyboard = {
-  keyboard: [['about','projects'],['skills','resume'],['ai'],['interview','site']].map(row => row.map(key => ({ text: commands[key as Command] }))),
+  keyboard: [['about','projects'],['skills','resume'],['ai','contacts'],['interview','site']].map(row => row.map(key => ({ text: commands[key as Command] }))),
   resize_keyboard: true, is_persistent: true,
 };
 
@@ -35,7 +35,7 @@ export async function notifyInvitation(env: Env, id: string) {
   try {
     await telegramCall(env.TELEGRAM_BOT_TOKEN, 'sendMessage', {
       chat_id: env.TELEGRAM_ADMIN_CHAT,
-      text: 'HireMe AI · Новое приглашение на собеседование. Откройте кабинет администратора. ID: ' + id,
+      text: branding.title + ' · Новое приглашение на собеседование. Откройте кабинет администратора. ID: ' + id,
     });
     await env.DB.prepare('UPDATE invitations SET notified = -1 WHERE id = ?').bind(id).run();
   } catch {
@@ -61,8 +61,9 @@ export async function telegramWebhook(request: Request, env: Env) {
   try {
     if ((await env.PUBLIC_LIMIT.limit({ key: 'telegram:' + chatId })).success) {
       const reply = await telegramReply(env, await getProfile(env), chatId, text.trim(), new URL(request.url).origin);
+      const message = typeof reply === 'string' ? { text: reply.slice(0, 4000) } : reply;
       await telegramCall(env.TELEGRAM_BOT_TOKEN, 'sendMessage', {
-        chat_id: chat.id, text: reply.slice(0, 4000), reply_markup: keyboard, link_preview_options: { is_disabled: true },
+        chat_id: chat.id, ...message, reply_markup: keyboard, link_preview_options: { is_disabled: true },
       });
     }
   } catch (error) {
@@ -72,14 +73,37 @@ export async function telegramWebhook(request: Request, env: Env) {
   return Response.json({ ok: true });
 }
 
+type ContactEntity = { offset: number; length: number } &
+  ({ type: 'text_link'; url: string } | { type: 'email' | 'phone_number' });
+
+function telegramContacts(profile: Profile) {
+  let text = '';
+  const entities: ContactEntity[] = [];
+  for (const link of profile.links) {
+    if (text) text += '\n';
+    if (link.kind === 'phone' || link.kind === 'email') {
+      const address = link.url.slice(link.url.indexOf(':') + 1);
+      text += link.label + ' — ';
+      entities.push({ type: link.kind === 'phone' ? 'phone_number' : 'email', offset: text.length, length: address.length });
+      text += address;
+    } else {
+      const label = link.text ? link.label + ' — ' + link.text : link.label;
+      entities.push({ type: 'text_link', offset: text.length, length: label.length, url: link.url });
+      text += label;
+    }
+  }
+  return text ? { text, entities } : 'В профиле пока нет контактов.';
+}
+
 async function telegramReply(env: Env, profile: Profile, chatId: string, text: string, workerUrl: string) {
   const site = env.SITE_URL;
   const slash = text.match(/^\/([a-z]+)(?:@[a-z0-9_]+)?$/i)?.[1]?.toLowerCase();
   const command = slash || Object.keys(commands).find(key => commands[key as Command] === text);
 
   switch (command) {
-    case 'start': return profile.welcome + '\n\nВыберите пункт меню. Любой текстовый вопрос отправляется ассистенту. Последние четыре вопроса хранятся до суток. /reset очищает историю.';
-    case 'about': return profile.about;
+    case 'start': return [branding.title, branding.subtitle, profile.welcome].join('\n\n') + '\n\nВыберите пункт меню. Любой текстовый вопрос отправляется ассистенту. Последние четыре вопроса хранятся до суток. /reset очищает историю.';
+    case 'about': return [[profile.name, profileDetails(profile)].filter(Boolean).join(' · '), profile.about, profile.workPreference].filter(Boolean).join('\n\n');
+    case 'contacts': return telegramContacts(profile);
     case 'projects': return profile.projects.map(project => project.title + ' — ' + project.description).join('\n\n') || 'В профиле пока нет проектов.';
     case 'skills': return profile.skills.map(skill => skill.title + ' — ' + skill.description).join('\n\n') || 'В профиле пока нет компетенций.';
     case 'resume': return 'Резюме PDF\n' + new URL('/api/resume.pdf', workerUrl);
