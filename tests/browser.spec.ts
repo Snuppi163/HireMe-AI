@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import branding from '../packages/core/src/branding.json' with { type: 'json' };
+import defaultProfile from '../packages/core/src/profile.json' with { type: 'json' };
 
 const worker = 'http://127.0.0.1:8788';
 const secret = process.env.HIREME_TEST_TOKEN!;
@@ -6,7 +8,19 @@ const secret = process.env.HIREME_TEST_TOKEN!;
 test('работает без API: навигация, темы, вопросы и локальное резюме', async ({ page }) => {
   await page.route(worker + '/**', route => route.abort());
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Внедряю ИИ');
+  await expect(page).toHaveTitle(branding.title);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(branding.title);
+  await expect(page.getByText(branding.subtitle, { exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: defaultProfile.name, exact: true })).toBeVisible();
+  await expect(page.getByText('25 лет · Самарская область')).toBeVisible();
+  await expect(page.getByText(defaultProfile.workPreference)).toBeVisible();
+  const contacts = page.getByRole('list', { name: 'Способы связи' });
+  for (const link of defaultProfile.links) {
+    const contact = contacts.getByRole('link', { name: new RegExp(link.label) });
+    await expect(contact).toHaveAttribute('href', link.url);
+    await expect(contact.getByText(link.text)).toBeVisible();
+    await expect(contact.locator('svg').first()).toBeVisible();
+  }
   await expect(page.getByText('Если вы здесь', { exact: false })).toBeVisible();
   await page.getByRole('button', { name: 'Светлая тема' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
@@ -56,7 +70,7 @@ test('все три демо выполняются и выгружают фай
 });
 
 test('адаптивная навигация работает в мобильной и планшетной ширине', async ({ page }) => {
-  for (const width of [320, 390, 768, 1024, 1440]) {
+  for (const width of [320, 390, 768, 850, 1024, 1440]) {
     if (width === 320) await page.route('**/*.woff2', route => route.abort());
     await page.setViewportSize({ width, height: 850 });
     await page.goto('/');
@@ -69,7 +83,7 @@ test('адаптивная навигация работает в мобильн
       return { scrollWidth, overflowing };
     });
     expect(layout.scrollWidth, layout.overflowing.join(' | ')).toBeLessThanOrEqual(width);
-    if (width <= 790) await page.getByRole('button', { name: 'Открыть меню' }).click();
+    if (width <= 950) await page.getByRole('button', { name: 'Открыть меню' }).click();
     await page.getByRole('navigation').getByRole('link', { name: 'Демонстрации' }).click();
     await expect(page).toHaveURL(/#demos/);
     if (width === 320) await page.unroute('**/*.woff2');
@@ -96,7 +110,14 @@ test('отправка приглашения, авторизация и ред�
   await page.getByLabel('Имя (необязательно)').fill('Тестовый инженер');
   await page.getByRole('button', { name: 'Сохранить профиль' }).click();
   await expect(page.getByRole('status')).toHaveText('Профиль сохранён.');
-  expect((await (await request.get(worker + '/api/profile')).json()).name).toEqual('Тестовый инженер');
+  const saved = await (await request.get(worker + '/api/profile')).json();
+  expect(saved).toMatchObject({ name: 'Тестовый инженер', age: 25, links: defaultProfile.links });
+  await page.getByLabel('Специализация', { exact: true }).fill('Инженер по автоматизации');
+  await page.getByRole('button', { name: 'Подставить био и контакты из репозитория' }).click();
+  await expect(page.getByLabel('Имя (необязательно)')).toHaveValue(defaultProfile.name);
+  await expect(page.getByLabel('Специализация', { exact: true })).toHaveValue('Инженер по автоматизации');
+  await page.getByRole('button', { name: 'Сохранить профиль' }).click();
+  await expect(page.getByRole('status')).toHaveText('Профиль сохранён.');
   const pdf = await request.get(worker + '/api/resume.pdf');
   expect(pdf.headers()['content-type']).toBe('application/pdf');
   expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');

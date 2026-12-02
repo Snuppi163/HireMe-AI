@@ -51,7 +51,7 @@ export function Assistant({ profile }: { profile: Profile }) {
       <p>Задайте вопрос о проектах, навыках или практическом опыте. Ассистент отвечает по открытому профессиональному профилю.</p>
     </div>
     <div className="chat panel">
-      <div className="chat-head"><span className="feature-icon"><Bot size={21} /></span><div><strong>Ассистент HireMe AI</strong><small>{api.enabled ? 'Профессиональная база знаний' : searchNotice}</small></div>
+      <div className="chat-head"><span className="feature-icon"><Bot size={21} /></span><div><strong>Ассистент портфолио</strong><small>{api.enabled ? 'Профессиональная база знаний' : searchNotice}</small></div>
         <button type="button" className="icon-button" aria-label="Очистить диалог" title="Очистить диалог" disabled={pending || turns.length === 0} onClick={() => { setTurns([]); setError(''); setQuestion(''); }}><RotateCcw size={17} /></button>
       </div>
       <div className="chat-feed" ref={feed} role="log" aria-live="polite">

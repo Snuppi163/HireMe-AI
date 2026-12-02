@@ -1,13 +1,19 @@
 import { useEffect, useRef, useState } from 'react';
 import type { ComponentRef, ReactNode } from 'react';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import { ActivityIndicator, Linking, Pressable, ScrollView, StatusBar, StyleSheet, Text, TextInput, View, useColorScheme } from 'react-native';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 import { Asset } from 'expo-asset';
 import { File, Paths } from 'expo-file-system';
 import { isAvailableAsync, shareAsync } from 'expo-sharing';
-import { ApiError, createClient, defaultProfile, searchKnowledge, searchNotice, starterQuestions } from '@hireme/core';
-import type { ChatResult } from '@hireme/core';
+import { ApiError, branding, createClient, defaultProfile, profileDetails, searchKnowledge, searchNotice, starterQuestions } from '@hireme/core';
+import type { ChatResult, ContactLink } from '@hireme/core';
 import resume from './assets/resume.pdf';
+
+const contactIcons = {
+  telegram: 'paper-plane-outline', phone: 'call-outline', email: 'mail-outline',
+  max: 'chatbubble-ellipses-outline', github: 'logo-github',
+} as const;
 
 const api = createClient(process.env.EXPO_PUBLIC_API_URL || '');
 const website = process.env.EXPO_PUBLIC_SITE_URL || 'https://snuppi163.github.io/HireMe-AI/';
@@ -74,7 +80,7 @@ function Portfolio() {
         new File(asset.localUri).copy(file);
       }
       if (!await isAvailableAsync()) throw new Error();
-      await shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: 'Резюме HireMe AI' });
+      await shareAsync(file.uri, { mimeType: 'application/pdf', dialogTitle: 'Резюме · ' + branding.title });
     } catch {
       setError('Не удалось подготовить PDF на этом устройстве.');
     } finally {
@@ -110,10 +116,10 @@ function Portfolio() {
 
   const styles = StyleSheet.create({
     safe: { flex: 1, backgroundColor: colors.bg },
-    header: { paddingHorizontal: 20, paddingVertical: 13, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+    header: { paddingHorizontal: 20, paddingVertical: 13, borderBottomWidth: 1, borderColor: colors.line, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
     max: { width: '100%', alignSelf: 'center', maxWidth: 760 },
     content: { padding: 20, gap: 14 },
-    brand: { color: colors.text, fontSize: 24, fontWeight: '800', letterSpacing: -1 },
+    brand: { flexShrink: 1, color: colors.text, fontSize: 20, fontWeight: '800', letterSpacing: -.6 },
     title: { color: colors.text, fontSize: 34, fontWeight: '800', letterSpacing: -1, lineHeight: 38 },
     heading: { color: colors.text, fontSize: 20, fontWeight: '700' },
     body: { color: colors.muted, fontSize: 15, lineHeight: 23 },
@@ -129,22 +135,35 @@ function Portfolio() {
     input: { borderRadius: 8, borderWidth: 1, borderColor: colors.line, color: colors.text, padding: 12, fontSize: 16, minHeight: 46 },
     error: { color: useDark ? '#ffaaa7' : '#a42b27', marginBlock: 5 },
     user: { color: colors.accent, fontWeight: '700', lineHeight: 20 },
+    contact: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 44, paddingVertical: 7, borderBottomWidth: 1, borderColor: colors.line },
+    contactText: { flex: 1 },
   });
 
   function action(label: string, callback: () => void, disabled = false) {
     return <Pressable key={label} accessibilityRole="button" style={[styles.action, disabled && { opacity: .55 }]} disabled={disabled} onPress={callback}><Text style={styles.actionText}>{label}</Text></Pressable>;
   }
+  function contact(link: ContactLink, index: number) {
+    return <Pressable key={link.url + index} accessibilityRole="link" style={styles.contact} onPress={() => void openLink(link.url)}>
+      <Ionicons name={link.kind ? contactIcons[link.kind] : link.label === 'GitHub' ? 'logo-github' : 'link-outline'} color={colors.accent} size={19} accessible={false} />
+      <View style={styles.contactText}><Text style={styles.accent}>{link.label}</Text>{link.text && <Text style={styles.body}>{link.text}</Text>}</View>
+    </Pressable>;
+  }
+
   function card(key: string, children: ReactNode) {
     return <View key={key} style={styles.card}>{children}</View>;
   }
+  const details = profileDetails(profile);
   return <SafeAreaView style={styles.safe}>
     <StatusBar barStyle={useDark ? 'light-content' : 'dark-content'} />
-    <View style={[styles.header, styles.max]}><Text style={styles.brand}>HireMe <Text style={styles.accent}>AI</Text></Text>{action(useDark ? 'Светлая тема' : 'Тёмная тема', () => setTheme(useDark ? 'light' : 'dark'))}</View>
+    <View style={[styles.header, styles.max]}><Text style={styles.brand}>{branding.title}</Text>{action(useDark ? 'Светлая тема' : 'Тёмная тема', () => setTheme(useDark ? 'light' : 'dark'))}</View>
     <ScrollView ref={feed} key={tab} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, styles.max]}>
       {tab === 'Профиль' && <>
         <Text style={styles.title}>{profile.name || 'Обо мне'}</Text>
         <Text style={styles.heading}>{profile.headline}</Text>
-        <Text style={styles.body}>{profile.about}</Text>
+        <Text style={styles.accent}>{branding.subtitle}</Text>
+        {!!details && <Text style={styles.body}>{details}</Text>}
+        {profile.about.split(/\n\s*\n/).map((paragraph, index) => <Text style={styles.body} key={index}>{paragraph}</Text>)}
+        {profile.workPreference && <Text style={styles.body}>{profile.workPreference}</Text>}
         {profile.skills.length > 0 && <Text style={styles.heading}>Компетенции</Text>}
         {profile.skills.map(item => card(item.title, <><Text style={styles.accent}>{item.title}</Text><Text style={styles.body}>{item.description}</Text></>))}
         {profile.experience.length > 0 && <Text style={styles.heading}>Практический опыт</Text>}
@@ -179,7 +198,7 @@ function Portfolio() {
         <Text style={styles.body}>Откройте PDF в подходящем приложении или сохраните через меню Android.</Text>
         {action(downloading ? 'Подготовка PDF…' : 'Открыть или сохранить PDF', () => void shareResume(), downloading)}
         {api.enabled && action('Пригласить на собеседование', () => void openLink(new URL('#contact', website).href))}
-        {profile.links.map(link => action(link.label, () => void openLink(link.url)))}
+        {profile.links.map(contact)}
       </>}
       {!!error && <Text accessibilityLiveRegion="polite" style={styles.error}>{error}</Text>}
     </ScrollView>

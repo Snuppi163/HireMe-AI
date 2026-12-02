@@ -7,6 +7,17 @@ const url = z.url().max(400).refine(value => {
   const parsed = new URL(value);
   return parsed.protocol === 'https:' && !parsed.username && !parsed.password;
 }, 'Требуется безопасная HTTPS-ссылка');
+export const contactKinds = ['telegram', 'phone', 'email', 'max', 'github'] as const;
+const contact = z.object({
+  kind: z.enum(contactKinds).optional(),
+  label,
+  text: label.optional(),
+  url: z.string().trim().max(400),
+}).refine(link => {
+  if (link.kind === 'phone') return /^tel:\+[1-9]\d{6,14}$/.test(link.url);
+  if (link.kind === 'email') return link.url.startsWith('mailto:') && z.email().safeParse(link.url.slice(7)).success;
+  return url.safeParse(link.url).success;
+}, { path: ['url'], message: 'Укажите HTTPS-ссылку, телефон в формате tel:+… или адрес mailto:… в соответствии с типом контакта.' });
 const item = z.object({ title: label, description });
 const project = item.extend({
   id: z.string().regex(/^[a-z0-9-]{1,40}$/),
@@ -18,13 +29,16 @@ const project = item.extend({
 
 export const profileSchema = z.object({
   name: label.optional(),
+  age: z.number().int().min(0).max(130).optional(),
+  location: label.optional(),
+  workPreference: description.optional(),
   headline: label,
   welcome: description,
   about: description,
   skills: z.array(item.extend({ tags })).max(12),
   experience: z.array(item.extend({ period: label.optional() })).max(12),
   projects: z.array(project).max(12).refine(items => new Set(items.map(value => value.id)).size === items.length, 'Идентификаторы проектов должны быть уникальны'),
-  links: z.array(z.object({ label, url })).max(12),
+  links: z.array(contact).max(12),
 });
 
 export const chatSchema = z.object({
@@ -43,6 +57,7 @@ export const inviteSchema = z.object({
 });
 
 export type Profile = z.infer<typeof profileSchema>;
+export type ContactLink = z.infer<typeof contact>;
 export type ChatRequest = z.infer<typeof chatSchema>;
 export type InviteRequest = z.input<typeof inviteSchema>;
 export type Invitation = Pick<z.output<typeof inviteSchema>, 'name' | 'contact' | 'company' | 'message'> & { id: string; createdAt: string };
