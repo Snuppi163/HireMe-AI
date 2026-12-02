@@ -57,12 +57,15 @@ test('все три демо выполняются и выгружают фай
 
 test('адаптивная навигация работает в мобильной и планшетной ширине', async ({ page }) => {
   for (const width of [320, 390, 768, 1024, 1440]) {
+    if (width === 320) await page.route('**/*.woff2', route => route.abort());
     await page.setViewportSize({ width, height: 850 });
     await page.goto('/');
+    await page.evaluate(() => document.fonts.ready.then(() => undefined));
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     if (width <= 790) await page.getByRole('button', { name: 'Открыть меню' }).click();
     await page.getByRole('navigation').getByRole('link', { name: 'Демонстрации' }).click();
     await expect(page).toHaveURL(/#demos/);
+    if (width === 320) await page.unroute('**/*.woff2');
   }
 });
 

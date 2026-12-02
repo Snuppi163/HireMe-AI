@@ -149,7 +149,7 @@ footer { border-top: 1px solid var(--line); margin-top: 72px; }.footer-inner { d
 }
 @media(max-width: 540px) {
   .container { width: calc(100% - 30px); }.nav-inner { gap: 7px; }.nav-actions { gap: 5px; }.brand { font-size: 18px; gap: 5px; }.brand img { width: 29px; height: 29px; }.header-cta { display: none; }
-  .hero { padding-top: 29px; padding-bottom: 19px; }.hero h1 { font-size: clamp(39px,9.7vw,51px); }.hero-actions .button { padding: 0 10px; font-size: 13px; }.hero-visual { min-height: 363px; }.phone { height: 236px; width: 37%; top: 49px; }.phone-back { top: 56px; }.phone-content { margin-top: 5px; }.phone-photo { height: 83px; padding-top: 12px; }.phone-bottom { height: 27px; }
+  .hero { padding-top: 29px; padding-bottom: 19px; }.hero h1 { font-size: clamp(32px,9.7vw,51px); overflow-wrap: anywhere; }.hero-actions .button { padding: 0 10px; font-size: 13px; }.hero-visual { min-height: 363px; }.phone { height: 236px; width: 37%; top: 49px; }.phone-back { top: 56px; }.phone-content { margin-top: 5px; }.phone-photo { height: 83px; padding-top: 12px; }.phone-bottom { height: 27px; }
   .assistant-strip { padding: 12px; flex-wrap: wrap; gap: 8px; }.assistant-strip .button { margin-left: 0; }.assistant-strip strong { font-size: 14px; }.assistant-strip p { font-size: 12px; }
   .section h2 { font-size: 36px; }.skill-grid,.demo-grid,.project,.form-row { grid-template-columns: 1fr; }.project-cover { min-height: 150px; }.project-body { padding: 15px; }.estimate-row { grid-template-columns: repeat(2,minmax(0,1fr)); }.demo-panel { padding: 12px; }.footer-inner { flex-wrap: wrap; justify-content: start; padding-block: 12px; }
 }
