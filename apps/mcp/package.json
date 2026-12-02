@@ -1,0 +1,18 @@
+{
+  "name": "@hireme/mcp",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --format=esm --external:@modelcontextprotocol/sdk --external:zod --outfile=dist/index.mjs",
+    "typecheck": "tsc",
+    "start": "node dist/index.mjs"
+  },
+  "dependencies": {
+    "@hireme/demos": "*",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.27.0"
+  }
+}
