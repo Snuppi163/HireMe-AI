@@ -61,7 +61,14 @@ test('адаптивная навигация работает в мобильн
     await page.setViewportSize({ width, height: 850 });
     await page.goto('/');
     await page.evaluate(() => document.fonts.ready.then(() => undefined));
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const layout = await page.evaluate(() => {
+      const { scrollWidth, clientWidth } = document.documentElement;
+      const overflowing = scrollWidth <= clientWidth ? [] : [...document.querySelectorAll('h1,h2,p,main,section,input,button,a')]
+        .filter(element => element.getBoundingClientRect().right > clientWidth || element.scrollWidth > element.clientWidth + 1)
+        .map(element => (element.closest('section')?.id || element.tagName) + ' · ' + element.textContent?.trim().slice(0, 45));
+      return { scrollWidth, overflowing };
+    });
+    expect(layout.scrollWidth, layout.overflowing.join(' | ')).toBeLessThanOrEqual(width);
     if (width <= 790) await page.getByRole('button', { name: 'Открыть меню' }).click();
     await page.getByRole('navigation').getByRole('link', { name: 'Демонстрации' }).click();
     await expect(page).toHaveURL(/#demos/);
