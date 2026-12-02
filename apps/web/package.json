@@ -1,0 +1,6 @@
+{
+  "name":"@hireme/web","private":true,"type":"module",
+  "scripts":{"dev":"vite --host 0.0.0.0","build":"vite build","preview":"vite preview --host 0.0.0.0","typecheck":"tsc"},
+  "dependencies":{"@hireme/core":"*","@hireme/demos":"*","@fontsource-variable/manrope":"^5.2.0","@fontsource-variable/onest":"^5.2.0","lucide-react":"^0.577.0","react":"^19.2.0","react-dom":"^19.2.0"},
+  "devDependencies":{"@types/react":"^19.2.0","@types/react-dom":"^19.2.0","@vitejs/plugin-react":"^6.0.0","vite":"^8.4.0"}
+}

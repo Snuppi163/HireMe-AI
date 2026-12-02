@@ -1,0 +1,7 @@
+# Только локальные настройки. Скопируйте в .dev.vars и заполните ключ.
+ADMIN_TOKEN=
+DEV_ORIGIN=http://localhost:3000
+AI_ENABLED=false
+TELEGRAM_BOT_TOKEN=
+TELEGRAM_WEBHOOK_SECRET=
+TELEGRAM_ADMIN_CHAT=

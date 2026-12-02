@@ -1,0 +1,21 @@
+{
+  "name": "@hireme/worker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "node ../../scripts/build-admin.mjs && wrangler dev --local",
+    "build": "node ../../scripts/build-admin.mjs && wrangler deploy --dry-run --outdir dist",
+    "typecheck": "tsc",
+    "db:local": "wrangler d1 migrations apply DB --local",
+    "deploy": "node ../../scripts/build-admin.mjs && wrangler deploy"
+  },
+  "dependencies": {
+    "@hireme/core": "*",
+    "pdf-lib": "^1.17.1",
+    "@pdf-lib/fontkit": "^1.1.1"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261201.1",
+    "wrangler": "^4.170.0"
+  }
+}

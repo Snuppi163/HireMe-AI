@@ -1,0 +1,1 @@
+{"name":"@hireme/core","private":true,"version":"1.0.0","type":"module","exports":"./src/index.ts","scripts":{"typecheck":"tsc"},"dependencies":{"zod":"^4.0.0"}}
